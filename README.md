@@ -1,119 +1,119 @@
-# Jarvis (Phase 1: Core Assistant)
+# Jarvis – Phase 1: Core AI Assistant
 
-A local-first AI assistant with real tool-calling, memory, and RAG. This is
-**Phase 1** of a larger roadmap — see [What's not here yet](#whats-not-here-yet)
-for voice and vision, which are substantial subsystems best built (and tested)
-as their own follow-up phases rather than bolted on half-working.
+**Jarvis** is a **local-first, privacy-focused AI assistant** built with a modular, production-ready architecture. It combines conversational AI, intelligent tool calling, memory, and Retrieval-Augmented Generation (RAG) to create a capable personal assistant while keeping user data local whenever possible.
 
-## What's actually working here
+This repository contains **Phase 1**, which focuses on the core assistant. Advanced features like voice interaction, computer vision, and multi-agent orchestration are planned for future phases to ensure they are implemented thoroughly rather than as incomplete prototypes.
 
-- **Chat with tool use**: FastAPI backend, Ollama or any OpenAI-compatible API
-  as the LLM, a real tool-calling loop (not a mock).
-- **10+ working tools**: system status, process list, open apps, file search
-  /read/rename/move, notes, TODOs, reminders, web search, weather, Wikipedia.
-- **Safety layer**: dangerous tools (`shutdown_system`, `restart_system`,
-  `delete_file`, `run_shell_command`) require an explicit confirmation
-  round-trip before they execute. All tool calls are schema-validated and
-  written to an audit log (SQLite).
-- **Memory**: short-term (per-session SQLite history) + long-term semantic
-  memory (ChromaDB + sentence-transformers), searchable and deletable via API.
-- **RAG**: upload a PDF/DOCX/TXT/MD, it's chunked + embedded + retrievable;
-  relevant excerpts are automatically pulled into context when you ask
-  related questions.
-- **Streamlit UI**: chat, document upload, new-session button, confirmation
-  buttons for dangerous actions.
-- **Tests**: pytest suite covering the tool registry (validation, dangerous-tool
-  gating, execution).
-- **Docker**: `docker-compose up` runs Ollama + backend + frontend together.
+---
 
-## Architecture
+## ✨ Features
 
+### 🧠 Intelligent Assistant
+
+* FastAPI backend with Ollama or OpenAI-compatible LLMs
+* Context-aware conversations with real tool-calling
+* Automatic intent detection and tool routing
+
+### 🛠 Built-in Tools
+
+* System monitoring (CPU, RAM, processes)
+* File search, read, rename, and move
+* Notes, TODOs, and reminders
+* Web search, weather, and Wikipedia
+
+### 🔒 Safety
+
+* Confirmation required for destructive actions (delete, restart, shutdown, shell commands)
+* Tool validation, permission checks, and audit logging
+
+### 🧠 Memory & RAG
+
+* **Short-term memory:** SQLite conversation history
+* **Long-term memory:** ChromaDB + Sentence Transformers
+* Upload and query **PDF, DOCX, TXT, and Markdown** documents using RAG
+
+### 💻 User Interface
+
+* Streamlit chat interface
+* Conversation history
+* Document upload
+* Confirmation dialogs for sensitive actions
+
+### 🧪 Testing & Deployment
+
+* Pytest-based test suite
+* Docker support for one-command setup
+
+---
+
+## 🏗 Architecture
+
+```text
+Streamlit UI
+      │
+      ▼
+ FastAPI Backend
+      │
+      ▼
+ Orchestrator
+(Context + Memory + RAG + Tool Loop)
+      │
+ ┌────┴────┐
+ ▼         ▼
+LLM      Tool Registry
+ │           │
+ ▼           ▼
+Memory    System / File / Web Tools
+(SQLite + ChromaDB)
 ```
-frontend/streamlit_app.py  <-- chat UI, talks to backend over HTTP
-        |
-        v
-app/main.py (FastAPI)      <-- /chat, /chat/confirm, /memory, /documents
-        |
-        v
-app/orchestrator.py        <-- builds context (memory + RAG + history),
-        |                       runs the tool-calling loop
-        v
-app/llm/client.py          <-- Ollama or OpenAI-compatible backend
-        |
-        v
-app/tools/registry.py      <-- schema validation, permission checks, audit log
-   ├── system_tools.py
-   ├── file_tools.py
-   ├── note_tools.py
-   └── web_tools.py
 
-app/memory/db.py           <-- SQLite: conversation history, notes, todos, audit log
-app/memory/vector_store.py <-- ChromaDB: semantic long-term memory
-app/rag/pipeline.py        <-- ChromaDB: document chunks for RAG
-```
+---
 
-**Why a loop instead of LangGraph/CrewAI:** with one assistant and one shared
-tool registry, a straightforward "call LLM → execute tool calls → feed results
-back → repeat" loop is easier to read, debug, and unit test than a graph
-framework. It's also a smaller dependency surface. If/when you add genuinely
-independent specialist agents (e.g., a vision agent with its own prompt and
-memory that the planner delegates to), migrating `orchestrator.py`'s loop into
-LangGraph nodes is straightforward — the tool registry and memory layer
-underneath don't need to change.
-
-## Setup
+## 🚀 Quick Start
 
 ```bash
 cd jarvis
 cp .env.example .env
 
-# Option A: local Ollama
-ollama serve                  # in one terminal
+# Local Ollama
+ollama serve
 ollama pull llama3.1
-./run_dev.sh                  # backend on :8000, UI on :8501
 
-# Option B: Docker (backend + frontend + Ollama container)
-docker-compose up --build
-docker exec -it jarvis-ollama-1 ollama pull llama3.1
-
-# Option C: OpenAI-compatible API instead of local
-# edit .env: LLM_PROVIDER=openai, OPENAI_API_KEY=..., OPENAI_MODEL=...
+./run_dev.sh
 ```
 
-Open http://localhost:8501.
-
-## Running tests
+Or run everything with Docker:
 
 ```bash
-pytest
+docker-compose up --build
 ```
 
-## Try it
+Open the UI at:
 
-- "What's my CPU and memory usage?"
-- "Make a note: renew car insurance in September"
-- "What's the weather in Hyderabad?"
-- "Search my Downloads folder for anything with 'invoice' in the name"
-- "Delete /tmp/scratch.txt" → will pause and ask you to confirm first
-- Upload a PDF in the sidebar, then ask "what does this document say about X?"
+```text
+http://localhost:8501
+```
 
-## What's not here yet
+---
 
-These are real, substantial subsystems, not small additions — each deserves
-its own build-and-test pass:
+## 💬 Example Commands
 
-- **Voice**: streaming STT (Faster-Whisper), TTS (Piper/Coqui), wake word,
-  push-to-talk, audio device selection, barge-in/interruption handling.
-- **Vision**: OCR, object detection, image captioning, screenshot/UI analysis,
-  handwriting recognition, wiring a vision-capable model into the tool loop.
-- **Multi-agent orchestration**: today it's a single planner+tool loop; a true
-  Planner → Memory Agent → Vision Agent → Tool Agent → Reasoning Agent →
-  Response Agent graph (LangGraph) is the natural next step once there are
-  agents with genuinely distinct responsibilities and prompts.
-- **Desktop automation** beyond opening apps/shell: brightness/volume control,
-  lock/sleep, richer OS integration (platform-specific).
-- **Full production polish**: streaming token-by-token responses in the UI,
-  auth, structured request tracing/dashboards, packaged installers.
+* "What's my CPU and memory usage?"
+* "Create a note: Renew car insurance."
+* "Search my Downloads folder for invoices."
+* "What's the weather in Hyderabad?"
+* Upload a PDF and ask, "Summarize this document."
 
-Tell me which of these you want next and I'll build that phase the same way —
-real, runnable code, not stubs.
+---
+
+## 🚧 Roadmap
+
+Future phases will add:
+
+* 🎤 **Voice Assistant** – Speech-to-Text, Text-to-Speech, wake word, and push-to-talk.
+* 👁 **Vision AI** – OCR, image understanding, screenshot analysis, and multimodal reasoning.
+* 🤖 **Multi-Agent System** – Planner, Memory, Vision, Tool, and Reasoning agents using LangGraph.
+* 🖥 **Advanced Desktop Automation** – Volume, brightness, lock/sleep, and richer OS integration.
+* 🌐 **Production Enhancements** – Streaming responses, authentication, monitoring, plugins, and packaged installers.
+
+Jarvis is designed to evolve into a **fully featured, privacy-first AI assistant** with multimodal capabilities, long-term memory, intelligent automation, and a scalable agent-based architecture.
