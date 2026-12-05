@@ -45,8 +45,20 @@ This repository contains **Phase 1**, which focuses on the core assistant. Advan
 * Docker support for one-command setup
 
 ---
+## Key Features
 
+- **AI-Powered Conversations:** Interact with an AI assistant using natural language.
+- **Long-Term Memory:** Maintain useful conversational context.
+- **Retrieval-Augmented Generation (RAG):** Retrieve relevant information from connected knowledge sources.
+- **Tool Integration:** Extend assistant capabilities through external tools and APIs.
+- **FastAPI Backend:** Provide structured API endpoints for assistant functionality.
+- **Streamlit Interface:** Offer a simple and interactive user experience.
+
+## Project Goals
+
+The goal of Jarvis is to create a modular, extensible AI assistant that combines language models, memory, retrieval, and tool execution into one application.
 ## 🏗 Architecture
+
 
 ```text
 Streamlit UI
